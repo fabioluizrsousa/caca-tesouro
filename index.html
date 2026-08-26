@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caça ao Tesouro de Código — LPAW</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --ink:        #0B1B2B;
+    --ink-deep:   #071220;
+    --parchment:  #EDE1C4;
+    --parchment-2:#E1D2A9;
+    --brown:      #2B2013;
+    --brown-soft: #5B4A32;
+    --gold:       #C9A227;
+    --gold-bright:#E7C34A;
+    --teal:       #2E8B8B;
+    --rust:       #A64B2A;
+    --ok:         #3F7D4E;
+
+    --display: 'Fraunces', serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 700px at 15% -10%, #12324a 0%, transparent 55%),
+      radial-gradient(1000px 600px at 110% 10%, #0f2b40 0%, transparent 50%),
+      var(--ink);
+    background-attachment:fixed;
+    color: var(--parchment);
+    font-family: var(--body);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 32px 16px;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(233,211,142,0.03) 0px, rgba(233,211,142,0.03) 1px, transparent 1px, transparent 48px),
+      repeating-linear-gradient(90deg, rgba(233,211,142,0.03) 0px, rgba(233,211,142,0.03) 1px, transparent 1px, transparent 48px);
+    pointer-events:none;
+  }
+
+  .stage{
+    width:100%;
+    max-width: 780px;
+    position:relative;
+    z-index:1;
+  }
+
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom: 10px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:22px; height:1px;
+    background: var(--gold-bright);
+    opacity:.7;
+  }
+
+  h1.title{
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(28px, 5vw, 44px);
+    line-height:1.08;
+    margin: 0 0 6px 0;
+    color: var(--parchment);
+  }
+  h1.title em{
+    font-style: normal;
+    color: var(--gold-bright);
+  }
+
+  .subtitle{
+    color: rgba(237,225,196,0.72);
+    font-size: 15px;
+    max-width: 54ch;
+    margin: 0 0 28px 0;
+  }
+
+  .card{
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(255,255,255,0.10), transparent 40%),
+      linear-gradient(180deg, var(--parchment) 0%, var(--parchment-2) 100%);
+    color: var(--brown);
+    border-radius: 4px;
+    padding: 30px 30px 26px;
+    box-shadow:
+      0 30px 60px -20px rgba(0,0,0,0.55),
+      0 0 0 1px rgba(43,32,19,0.18);
+    position:relative;
+  }
+  .card::before{
+    content:"";
+    position:absolute; inset:8px;
+    border: 1px solid rgba(43,32,19,0.18);
+    pointer-events:none;
+  }
+
+  .trail{
+    display:flex;
+    align-items:center;
+    gap:0;
+    margin: 0 0 26px 0;
+    padding: 0 2px;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .isle{
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    background: transparent;
+    border: 2px solid rgba(43,32,19,0.25);
+    color: rgba(43,32,19,0.45);
+    flex-shrink:0;
+    transition: all .35s ease;
+  }
+  .isle.done{
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--ink-deep);
+  }
+  .isle.now{
+    border-color: var(--teal);
+    color: var(--teal);
+    box-shadow: 0 0 0 4px rgba(46,139,139,0.12);
+  }
+  .isle.done::after{ content:"✓"; }
+  .link{
+    flex:1;
+    min-width: 10px;
+    height: 2px;
+    background: repeating-linear-gradient(90deg, rgba(43,32,19,0.25) 0 6px, transparent 6px 12px);
+    margin: 0 3px;
+  }
+  .link.done{
+    background: var(--gold);
+    opacity:.7;
+  }
+
+  .field{
+    display:flex; flex-direction:column; gap:6px;
+    margin-bottom: 18px;
+  }
+  .field label{
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color: var(--brown-soft);
+  }
+  .field input{
+    font-family: var(--body);
+    font-size: 16px;
+    padding: 12px 14px;
+    border-radius: 3px;
+    border: 1.5px solid rgba(43,32,19,0.3);
+    background: rgba(255,255,255,0.5);
+    color: var(--brown);
+  }
+  .field input:focus{
+    outline: none;
+    border-color: var(--teal);
+    background: #fff;
+  }
+  .field select{
+    font-family: var(--body);
+    font-size: 16px;
+    padding: 12px 14px;
+    border-radius: 3px;
+    border: 1.5px solid rgba(43,32,19,0.3);
+    background: rgba(255,255,255,0.5);
+    color: var(--brown);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%232B2013' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  .field select:focus{
+    outline: none;
+    border-color: var(--teal);
+    background-color: #fff;
+  }
+
+  .btn{
+    font-family: var(--body);
+    font-weight: 600;
+    font-size: 15px;
+    padding: 13px 22px;
+    border-radius: 3px;
+    border: none;
+    cursor:pointer;
+    background: var(--ink);
+    color: var(--parchment);
+    transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover{ background: var(--ink-deep); transform: translateY(-1px); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; transform:none; }
+  .btn.gold{ background: var(--gold); color: var(--ink-deep); }
+  .btn.gold:hover{ background: var(--gold-bright); }
+  .btn.ghost{ background: transparent; color: var(--brown); border: 1.5px solid rgba(43,32,19,0.3); }
+
+  .row{ display:flex; gap:12px; flex-wrap:wrap; }
+
+  .station-tag{
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--teal);
+    margin-bottom: 6px;
+  }
+  .clue{
+    font-family: var(--display);
+    font-size: 15px;
+    font-style: italic;
+    color: var(--brown-soft);
+    border-left: 3px solid var(--gold);
+    padding: 4px 0 4px 14px;
+    margin: 0 0 18px 0;
+  }
+  .question{
+    font-size: 18px;
+    font-weight: 600;
+    line-height:1.4;
+    margin: 0 0 18px 0;
+    color: var(--brown);
+  }
+  .options{ display:flex; flex-direction:column; gap:10px; margin-bottom: 20px; }
+  .opt{
+    text-align:left;
+    font-family: var(--body);
+    font-size: 15px;
+    padding: 13px 16px;
+    border-radius: 3px;
+    border: 1.5px solid rgba(43,32,19,0.25);
+    background: rgba(255,255,255,0.35);
+    color: var(--brown);
+    cursor:pointer;
+    transition: all .12s ease;
+  }
+  .opt:hover:not(:disabled){ border-color: var(--teal); background: rgba(255,255,255,0.6); }
+  .opt.correct{ background: rgba(63,125,78,0.18); border-color: var(--ok); }
+  .opt.wrong{ background: rgba(166,75,42,0.18); border-color: var(--rust); }
+  .opt:disabled{ cursor:default; }
+
+  .feedback{
+    font-size: 14px;
+    padding: 14px 16px;
+    border-radius: 3px;
+    margin-bottom: 18px;
+    line-height:1.5;
+  }
+  .feedback.ok{ background: rgba(63,125,78,0.14); color:#20461c; }
+  .feedback.no{ background: rgba(166,75,42,0.14); color:#5c2211; }
+  .feedback-sub{
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(43,32,19,0.15);
+    font-size: 13px;
+    opacity: .92;
+  }
+
+  .score-big{
+    font-family: var(--display);
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height:1;
+    margin: 4px 0 2px;
+  }
+  .score-label{
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    color: var(--brown-soft);
+    margin-bottom: 22px;
+  }
+  .status-line{
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--brown-soft);
+    margin: 4px 0;
+  }
+  .status-line.ok{ color: var(--ok); }
+  .status-line.no{ color: var(--rust); }
+  .note{
+    font-size: 13px;
+    color: var(--brown-soft);
+    margin-top: 14px;
+  }
+
+  @media (max-width: 480px){
+    .card{ padding: 22px 18px 20px; }
+    .score-big{ font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="eyebrow">LPAW · 2º Trimestre · Turma 2º Ano EM</div>
+  <h1 class="title">Caça ao Tesouro <em>de Código</em></h1>
+  <p class="subtitle">Cada expedição sorteia um novo conjunto de 10 pistas, uma para cada ponto do tesouro. Responda corretamente para revelar o mapa completo.</p>
+
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+/* ================= banco de perguntas por categoria =================
+   "count" = quantas perguntas dessa categoria entram no sorteio de cada aluno (soma = 10).
+   Mais peso em Frameworks, C#/POO e JavaScript; menos em Bootstrap/jQuery e UML.
+   Cada alternativa tem "text" (o que aparece no botão) e "note" (o que ela
+   realmente representa/faz — mostrado só se o aluno escolher essa alternativa
+   e ela estiver errada). */
+
+const CATEGORIES = [
+  {
+    key: "js",
+    tag: "JavaScript",
+    count: 3,
+    pool: [
+      {
+        clue: "O velho baú só se abre para quem sabe conversar com servidores distantes...",
+        question: "Qual comando do JavaScript é usado para fazer uma chamada assíncrona e buscar dados em um servidor remoto?",
+        correct: 1,
+        explain: "fetch() é o método padrão do JavaScript para requisições assíncronas a servidores/APIs — a base das \"chamadas remotas\" citadas no plano de ensino.",
+        options: [
+          { text: "document.write()", note: "Escreve conteúdo diretamente na página HTML — não faz requisições a servidores." },
+          { text: "fetch()", note: "" },
+          { text: "console.log()", note: "Apenas exibe mensagens no console do navegador; não se comunica com servidores." },
+          { text: "alert()", note: "Mostra uma caixa de alerta na tela; não faz nenhuma requisição." }
+        ]
+      },
+      {
+        clue: "Duas palavras guardam o mesmo baú, mas só uma respeita os limites da ilha...",
+        question: "Qual a principal diferença entre declarar uma variável com 'let' e com 'var' em JavaScript?",
+        correct: 1,
+        explain: "'let' respeita o escopo de bloco ({ }), enquanto 'var' tem escopo de função — por isso 'let' é hoje a prática recomendada.",
+        options: [
+          { text: "Não existe diferença nenhuma", note: "Existe diferença real de escopo entre 'let' e 'var' — essa afirmação está incorreta." },
+          { text: "'let' tem escopo de bloco; 'var' tem escopo de função", note: "" },
+          { text: "'var' só aceita números", note: "'var' pode armazenar qualquer tipo de dado, não só números." },
+          { text: "'let' não pode ser reatribuída", note: "Quem não pode ser reatribuída é a 'const'; 'let' pode mudar de valor normalmente." }
+        ]
+      },
+      {
+        clue: "O explorador quer 'ouvir' quando o baú for tocado...",
+        question: "Qual método é usado para 'escutar' um evento (como um clique) em um elemento HTML via JavaScript puro?",
+        correct: 0,
+        explain: "addEventListener() é o método padrão do JavaScript para associar uma função a um evento (clique, tecla, envio de formulário etc.).",
+        options: [
+          { text: "element.addEventListener('click', funcao)", note: "" },
+          { text: "element.startListening()", note: "Não é um método real do JavaScript padrão." },
+          { text: "element.onFire('click')", note: "Não existe esse método no JavaScript padrão." },
+          { text: "element.callEvent()", note: "Não é um método padrão para capturar eventos em JavaScript." }
+        ]
+      },
+      {
+        clue: "Todo tesouro precisa viajar em forma de texto para atravessar o oceano da internet...",
+        question: "Para que serve o método JSON.stringify() em JavaScript?",
+        correct: 0,
+        explain: "JSON.stringify() transforma dados JavaScript (objetos, arrays) em uma string JSON — muito usado para enviar dados a servidores/APIs.",
+        options: [
+          { text: "Converte um objeto/array JavaScript em uma string no formato JSON", note: "" },
+          { text: "Apaga variáveis da memória", note: "Isso é tarefa do coletor de lixo (garbage collector) do JavaScript, não do JSON.stringify()." },
+          { text: "Cria uma nova página HTML", note: "Criar elementos HTML é feito com métodos como document.createElement(), não com JSON.stringify()." },
+          { text: "Valida uma senha", note: "Validação de senha depende de lógica própria escrita pelo programador, não do JSON.stringify()." }
+        ]
+      }
+    ]
+  },
+  {
+    key: "frameworks",
+    tag: "Frameworks",
+    count: 3,
+    pool: [
+      {
+        clue: "Nenhum navegador cruza o oceano do desenvolvimento sozinho — todo bom marinheiro usa uma estrutura pronta...",
+        question: "Qual é a principal vantagem de usar um framework no desenvolvimento web?",
+        correct: 1,
+        explain: "Frameworks oferecem padrões, componentes e organização prontos, reduzindo trabalho repetitivo no desenvolvimento web.",
+        options: [
+          { text: "Deixa o site mais lento de propósito", note: "Frameworks bem usados costumam otimizar, não piorar, a performance do site." },
+          { text: "Fornece estrutura e componentes reutilizáveis, agilizando o desenvolvimento", note: "" },
+          { text: "Impede completamente o uso de JavaScript", note: "A maioria dos frameworks web é construída sobre JavaScript, não o substitui." },
+          { text: "Substitui totalmente a necessidade de HTML", note: "Frameworks ainda geram e manipulam HTML por trás dos panos." }
+        ]
+      },
+      {
+        clue: "Entre os itens do porão do navio, só um serve para construir interfaces web...",
+        question: "Qual das opções abaixo é um framework/biblioteca JavaScript usado para construir interfaces web?",
+        correct: 0,
+        explain: "Angular (assim como React e Vue) é um framework/biblioteca JavaScript voltado à construção de interfaces web.",
+        options: [
+          { text: "Angular", note: "" },
+          { text: "Photoshop", note: "É um software de edição de imagens, não um framework de programação." },
+          { text: "MySQL", note: "É um sistema de banco de dados, não um framework de interface web." },
+          { text: "Excel", note: "É um software de planilhas, não uma ferramenta de desenvolvimento web." }
+        ]
+      },
+      {
+        clue: "Três letras dividem o reino em partes que não se misturam...",
+        question: "O padrão de arquitetura MVC divide uma aplicação em quais três partes?",
+        correct: 0,
+        explain: "MVC = Model (dados), View (interface) e Controller (lógica que liga os dois) — um padrão comum em frameworks web.",
+        options: [
+          { text: "Model, View, Controller", note: "" },
+          { text: "Menu, Video, Cache", note: "Não é uma sigla usada em arquitetura de software." },
+          { text: "Main, Variable, Class", note: "Não corresponde ao padrão MVC de arquitetura." },
+          { text: "Module, Version, Config", note: "Não é o significado da sigla MVC." }
+        ]
+      },
+      {
+        clue: "Uma peça pequena, reutilizável, que se encaixa em qualquer parte do mapa...",
+        question: "O que é um 'componente' em frameworks modernos como React, Angular ou Vue?",
+        correct: 1,
+        explain: "Componentes são blocos reutilizáveis de interface (com HTML, lógica e estilo próprios) que podem ser combinados para montar telas.",
+        options: [
+          { text: "Um arquivo de configuração do servidor", note: "Configurações de servidor ficam em arquivos como .env ou config, não em 'componentes' de interface." },
+          { text: "Uma peça de interface reutilizável, com sua própria lógica e aparência", note: "" },
+          { text: "Um tipo de banco de dados", note: "Bancos de dados armazenam dados; não têm relação direta com componentes de interface." },
+          { text: "Um comando de linha de terminal", note: "Comandos de terminal executam ações no sistema, não representam pedaços de interface." }
+        ]
+      }
+    ]
+  },
+  {
+    key: "csharp",
+    tag: "C# e POO",
+    count: 2,
+    pool: [
+      {
+        clue: "Uma família de classes guarda o segredo — os filhos herdam mais do que o nome...",
+        question: "Em Programação Orientada a Objetos, o que é 'herança'?",
+        correct: 0,
+        explain: "Herança é um dos pilares da POO: uma classe filha (subclasse) reaproveita atributos e métodos de uma classe pai (superclasse).",
+        options: [
+          { text: "Quando uma classe filha herda atributos e métodos de uma classe pai", note: "" },
+          { text: "Quando duas classes têm exatamente o mesmo nome", note: "Isso geralmente causa erro de compilação — não é o conceito de herança." },
+          { text: "Quando uma variável é declarada como global", note: "Isso é sobre escopo de variável, não sobre relação entre classes." },
+          { text: "Quando um método é marcado como privado", note: "Isso se refere a encapsulamento/visibilidade, não a herança." }
+        ]
+      },
+      {
+        clue: "Toda expedição em C# começa com uma palavra-chave que dá forma ao molde...",
+        question: "Em C#, qual palavra-chave é usada para declarar uma classe?",
+        correct: 0,
+        explain: "Em C#, a palavra-chave 'class' é usada para declarar uma classe, o molde a partir do qual objetos são criados.",
+        options: [
+          { text: "class", note: "" },
+          { text: "struct-object", note: "Não é uma palavra-chave válida em C#." },
+          { text: "define", note: "Não é usada para declarar classes em C#." },
+          { text: "new-type", note: "Não é uma palavra-chave do C# para declarar classes." }
+        ]
+      },
+      {
+        clue: "O baú tem uma fechadura — só o necessário fica visível do lado de fora...",
+        question: "O que é encapsulamento em Programação Orientada a Objetos?",
+        correct: 0,
+        explain: "Encapsulamento protege os dados internos de um objeto, controlando o acesso a eles por meio de métodos públicos (getters/setters, por exemplo).",
+        options: [
+          { text: "Ocultar os detalhes internos de um objeto, expondo apenas o necessário por fora", note: "" },
+          { text: "Copiar uma classe várias vezes", note: "Isso não tem relação com encapsulamento — lembra mais duplicação de código." },
+          { text: "Excluir métodos não utilizados", note: "Isso é limpeza/refatoração de código, não encapsulamento." },
+          { text: "Transformar uma classe em uma variável global", note: "Isso não é um conceito de POO reconhecido como encapsulamento." }
+        ]
+      },
+      {
+        clue: "Todo mapa do tesouro precisa de um ponto de partida marcado com um X...",
+        question: "Em um programa C#, qual é a função do método Main()?",
+        correct: 0,
+        explain: "Main() é o método de entrada padrão em C# — é a partir dele que a execução do programa começa.",
+        options: [
+          { text: "É o ponto de entrada: onde a execução do programa começa", note: "" },
+          { text: "Serve apenas para exibir mensagens de erro", note: "Tratamento de erros usa recursos como try/catch — não é a função do Main()." },
+          { text: "É usado só para testes automatizados", note: "Testes automatizados geralmente usam frameworks próprios de teste, não o Main()." },
+          { text: "Define as cores da interface gráfica", note: "Aparência visual é definida em código de interface (XAML, CSS etc.), não no Main()." }
+        ]
+      }
+    ]
+  },
+  {
+    key: "bootstrap",
+    tag: "Bootstrap & jQuery",
+    count: 1,
+    pool: [
+      {
+        clue: "O símbolo do cifrão marca o mapa dos exploradores de jQuery...",
+        question: "Em jQuery, o comando $('.botao').click(function(){...}) faz o quê?",
+        correct: 2,
+        explain: "$() é o seletor do jQuery (similar ao CSS), e .click() associa uma função ao evento de clique do elemento selecionado.",
+        options: [
+          { text: "Cria um novo botão na página", note: "Criar elementos novos usa métodos como .append() ou .html(), não .click()." },
+          { text: "Remove o elemento com a classe 'botao'", note: "Remover elementos é feito com .remove(), não com .click()." },
+          { text: "Executa a função quando o elemento é clicado", note: "" },
+          { text: "Altera a cor de fundo da página inteira", note: "Mudar estilos usa .css(), não .click()." }
+        ]
+      },
+      {
+        clue: "Doze colunas dividem cada continente do layout...",
+        question: "No Bootstrap, qual conjunto de classes é usado para criar uma grade (grid) responsiva?",
+        correct: 2,
+        explain: "O sistema de grid do Bootstrap usa .row para as linhas e .col-* (ex: .col-md-6) para as colunas responsivas.",
+        options: [
+          { text: ".flex-grid", note: "Não é uma classe existente no Bootstrap." },
+          { text: ".container-fluid apenas", note: "Define um contêiner de largura total, mas sozinha não cria as colunas do grid." },
+          { text: ".row e .col-*", note: "" },
+          { text: ".grid-system", note: "Não é uma classe real do Bootstrap." }
+        ]
+      },
+      {
+        clue: "Um kit de ferramentas pronto poupa tempo do explorador apressado...",
+        question: "Qual é uma vantagem de usar o Bootstrap em um projeto web?",
+        correct: 0,
+        explain: "Bootstrap é um framework CSS que oferece componentes visuais e um sistema de grid responsivo já prontos para uso.",
+        options: [
+          { text: "Fornece componentes e um grid responsivo já prontos, agilizando o layout", note: "" },
+          { text: "Elimina a necessidade de HTML", note: "O Bootstrap é aplicado sobre HTML; ele não substitui a linguagem." },
+          { text: "Funciona apenas em navegadores antigos", note: "O Bootstrap é feito para funcionar bem justamente em navegadores modernos." },
+          { text: "Substitui o JavaScript por completo", note: "Vários componentes do Bootstrap dependem de JavaScript; ele não o substitui." }
+        ]
+      }
+    ]
+  },
+  {
+    key: "uml",
+    tag: "Engenharia de Software & UML",
+    count: 1,
+    pool: [
+      {
+        clue: "O mapa final não é feito de terra, mas de retângulos, linhas e setas...",
+        question: "Um diagrama de classes em UML serve principalmente para:",
+        correct: 1,
+        explain: "O diagrama de classes é uma ferramenta de Engenharia de Software para modelar a estrutura estática de um sistema: suas classes, atributos, métodos e relações.",
+        options: [
+          { text: "Mostrar o design visual (cores e fontes) do site", note: "Isso é tarefa de protótipos visuais (Figma, mockups), não do diagrama de classes." },
+          { text: "Representar a estrutura estática do sistema: classes, atributos e relacionamentos", note: "" },
+          { text: "Definir a paleta de cores do projeto", note: "Paleta de cores é definida em guias de estilo/design, não em UML." },
+          { text: "Substituir o banco de dados da aplicação", note: "O diagrama de classes representa estrutura, mas não substitui o banco de dados real." }
+        ]
+      },
+      {
+        clue: "Um bonequinho no mapa representa quem usa o sistema, não quem o constrói...",
+        question: "Em UML, o que representa um 'caso de uso' (use case)?",
+        correct: 1,
+        explain: "Um caso de uso representa uma funcionalidade ou interação do sistema vista pelo usuário (ator), sem entrar em detalhes de implementação.",
+        options: [
+          { text: "O código-fonte completo do sistema", note: "Código-fonte é o programa em si, escrito depois do levantamento de requisitos." },
+          { text: "Uma funcionalidade do sistema do ponto de vista de quem o utiliza", note: "" },
+          { text: "O banco de dados da aplicação", note: "Isso é representado por diagramas de dados/entidade-relacionamento, não por casos de uso." },
+          { text: "A paleta de cores da interface", note: "Isso pertence ao design visual, não à modelagem de requisitos." }
+        ]
+      },
+      {
+        clue: "Antes de zarpar, todo bom navio segue um plano — não sai construindo no improviso...",
+        question: "Qual é o principal objetivo da Engenharia de Software?",
+        correct: 0,
+        explain: "Engenharia de Software é a área que aplica princípios de engenharia — planejamento, modelagem, testes — ao processo de construção de software.",
+        options: [
+          { text: "Aplicar métodos e processos sistemáticos ao desenvolvimento de software", note: "" },
+          { text: "Vender softwares mais caros", note: "Isso é uma questão comercial, não um objetivo da Engenharia de Software." },
+          { text: "Eliminar a necessidade de testes", note: "Testes são parte essencial da Engenharia de Software, não algo a eliminar." },
+          { text: "Programar sem nenhum planejamento", note: "Isso é o oposto do que a Engenharia de Software propõe." }
+        ]
+      }
+    ]
+  }
+];
+
+/* ================= CONFIGURAÇÃO ================= */
+// Cole aqui a URL do seu Web App do Google Apps Script (veja o guia de instalação).
+// Se deixar vazio, o jogo funciona normalmente, só não envia a nota à planilha.
+const SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyPLNMJggcPAwafEbvFTaKyxfqhh-u4as6_pbb6OiEe1bk0KL01kpUl_n3scBv4mo6Y/exec";
+
+/* ================= sorteio das perguntas ================= */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildStations(){
+  let stations = [];
+  CATEGORIES.forEach(cat => {
+    const escolhidas = shuffle(cat.pool).slice(0, cat.count);
+    escolhidas.forEach(q => {
+      // embaralha também a ordem das alternativas, mantendo o índice correto
+      const idx = shuffle(q.options.map((_, i) => i));
+      const options = idx.map(i => q.options[i]);
+      const correct = idx.indexOf(q.correct);
+      stations.push({
+        tag: cat.tag,
+        clue: q.clue,
+        question: q.question,
+        options,
+        correct,
+        explain: q.explain
+      });
+    });
+  });
+  return shuffle(stations);
+}
+
+/* ================= estado ================= */
+let STATIONS = [];
+let state = {
+  screen: "intro", // intro | station | final
+  nome: "",
+  turma: "",
+  current: 0,
+  answered: false,
+  chosen: null,
+  answers: [],
+  sendStatus: "idle" // idle | sending | ok | error
+};
+
+const card = document.getElementById("card");
+
+function render(){
+  if(state.screen === "intro") return renderIntro();
+  if(state.screen === "station") return renderStation();
+  if(state.screen === "final") return renderFinal();
+}
+
+function trailHTML(){
+  let html = '<div class="trail">';
+  STATIONS.forEach((s, i) => {
+    const cls = i < state.current ? "done" : (i === state.current ? "now" : "");
+    html += `<div class="isle ${cls}">${i < state.current ? "" : (i+1)}</div>`;
+    if(i < STATIONS.length - 1){
+      html += `<div class="link ${i < state.current ? "done" : ""}"></div>`;
+    }
+  });
+  html += '</div>';
+  return html;
+}
+
+function renderIntro(){
+  card.innerHTML = `
+    <div class="station-tag">Ponto de partida</div>
+    <p class="clue">Todo tesouro pede um nome gravado no mapa antes da partida.</p>
+    <div class="field">
+      <label for="in-nome">Seu nome completo</label>
+      <input id="in-nome" type="text" placeholder="Digite seu nome" value="${state.nome}">
+    </div>
+    <div class="field">
+      <label for="in-turma">Turma</label>
+      <select id="in-turma">
+        <option value="" ${state.turma === "" ? "selected" : ""} disabled>Selecione sua turma</option>
+        <option value="2º TEC 01" ${state.turma === "2º TEC 01" ? "selected" : ""}>2º TEC 01</option>
+        <option value="2º TEC 02" ${state.turma === "2º TEC 02" ? "selected" : ""}>2º TEC 02</option>
+      </select>
+    </div>
+    <button class="btn gold" id="btn-start">Zarpar rumo à 1ª pista →</button>
+  `;
+  document.getElementById("btn-start").onclick = () => {
+    const nome = document.getElementById("in-nome").value.trim();
+    const turma = document.getElementById("in-turma").value.trim();
+    if(!nome){ alert("Escreva seu nome antes de zarpar!"); return; }
+    if(!turma){ alert("Selecione sua turma antes de zarpar!"); return; }
+    state.nome = nome;
+    state.turma = turma;
+    STATIONS = buildStations();
+    state.screen = "station";
+    render();
+  };
+}
+
+function renderStation(){
+  const s = STATIONS[state.current];
+  let optsHTML = "";
+  s.options.forEach((opt, i) => {
+    let cls = "opt";
+    if(state.answered){
+      if(i === s.correct) cls += " correct";
+      else if(i === state.chosen) cls += " wrong";
+    }
+    optsHTML += `<button class="${cls}" data-i="${i}" ${state.answered ? "disabled" : ""}>${opt.text}</button>`;
+  });
+
+  let feedbackHTML = "";
+  if(state.answered){
+    const isOk = state.chosen === s.correct;
+    const correctOpt = s.options[s.correct];
+    if(isOk){
+      feedbackHTML = `<div class="feedback ok">
+        <strong>Resposta certa! ✓ "${correctOpt.text}"</strong><br>${s.explain}
+      </div>`;
+    } else {
+      const chosenOpt = s.options[state.chosen];
+      feedbackHTML = `<div class="feedback no">
+        <strong>Resposta certa: "${correctOpt.text}"</strong><br>${s.explain}
+        <div class="feedback-sub"><strong>Sobre a alternativa que você escolheu</strong> ("${chosenOpt.text}"): ${chosenOpt.note}</div>
+      </div>`;
+    }
+  }
+
+  card.innerHTML = `
+    ${trailHTML()}
+    <div class="station-tag">${s.tag} · Pista ${state.current + 1} de ${STATIONS.length}</div>
+    <p class="clue">${s.clue}</p>
+    <p class="question">${s.question}</p>
+    <div class="options">${optsHTML}</div>
+    ${feedbackHTML}
+    <div class="row">
+      ${state.answered
+        ? `<button class="btn gold" id="btn-next">${state.current < STATIONS.length - 1 ? "Seguir para a próxima pista →" : "Ver o tesouro final →"}</button>`
+        : ""}
+    </div>
+  `;
+
+  if(!state.answered){
+    card.querySelectorAll(".opt").forEach(btn => {
+      btn.onclick = () => {
+        const i = parseInt(btn.dataset.i, 10);
+        state.chosen = i;
+        state.answered = true;
+        state.answers.push({ correct: i === s.correct });
+        render();
+      };
+    });
+  } else {
+    document.getElementById("btn-next").onclick = () => {
+      state.current++;
+      state.answered = false;
+      state.chosen = null;
+      if(state.current >= STATIONS.length){
+        state.screen = "final";
+        submitScore();
+      }
+      render();
+    };
+  }
+}
+
+function computeScore(){
+  const acertos = state.answers.filter(a => a.correct).length;
+  const total = STATIONS.length;
+  return Math.round((acertos / total) * 10 * 100) / 100;
+}
+
+function renderFinal(){
+  const nota = computeScore();
+  const acertos = state.answers.filter(a => a.correct).length;
+
+  let statusHTML = "";
+  if(SHEETS_WEBAPP_URL){
+    if(state.sendStatus === "sending") statusHTML = `<div class="status-line">Enviando nota à planilha da turma...</div>`;
+    if(state.sendStatus === "ok") statusHTML = `<div class="status-line ok">✓ Nota registrada na planilha da turma.</div>`;
+    if(state.sendStatus === "error") statusHTML = `<div class="status-line no">⚠ Não foi possível enviar à planilha agora. Avise o professor.</div>`;
+  }
+
+  card.innerHTML = `
+    <div class="station-tag">Tesouro encontrado</div>
+    <p class="clue">${state.nome}, o mapa está completo. ${acertos} de ${STATIONS.length} pistas certas.</p>
+    <div class="score-big">${nota.toFixed(1)}</div>
+    <div class="score-label">Nota final (de 10 pontos)</div>
+    ${statusHTML}
+    <p class="note">Sua nota já foi registrada com o professor. Não é necessário fazer mais nada.</p>
+  `;
+}
+
+/* ================= envio para planilha ================= */
+function submitScore(){
+  if(!SHEETS_WEBAPP_URL){ render(); return; }
+  state.sendStatus = "sending";
+  render();
+
+  const payload = {
+    nome: state.nome,
+    turma: state.turma,
+    nota: computeScore(),
+    acertos: state.answers.filter(a => a.correct).length,
+    total: STATIONS.length,
+    dataHora: new Date().toISOString(),
+    atividade: "Caça ao Tesouro de Código - LPAW 2º Trimestre"
+  };
+
+  fetch(SHEETS_WEBAPP_URL, {
+    method: "POST",
+    mode: "no-cors", // Apps Script Web Apps geralmente exigem no-cors do lado do cliente
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  })
+  .then(() => { state.sendStatus = "ok"; render(); })
+  .catch(() => { state.sendStatus = "error"; render(); });
+}
+
+render();
+</script>
+</body>
+</html>

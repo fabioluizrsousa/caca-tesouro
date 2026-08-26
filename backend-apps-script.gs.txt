@@ -1,0 +1,51 @@
+/**
+ * BACKEND DO JOGO "CAÇA AO TESOURO DE CÓDIGO" — LPAW
+ * ----------------------------------------------------
+ * Cole este código em Extensões > Apps Script, dentro da sua Planilha Google.
+ * Ele cria a aba "Notas" (se não existir) e grava uma linha a cada vez que
+ * um aluno termina o jogo.
+ *
+ * Depois de colar, siga o guia de instalação (GUIA-DE-INSTALACAO.md).
+ */
+
+function doPost(e) {
+  const planilha = SpreadsheetApp.getActiveSpreadsheet();
+  let aba = planilha.getSheetByName("Notas");
+
+  if (!aba) {
+    aba = planilha.insertSheet("Notas");
+    aba.appendRow([
+      "Data/Hora do registro",
+      "Nome do aluno",
+      "Turma",
+      "Atividade",
+      "Acertos",
+      "Total de estações",
+      "Nota (0-10)"
+    ]);
+    aba.setFrozenRows(1);
+  }
+
+  const dados = JSON.parse(e.postData.contents);
+
+  aba.appendRow([
+    new Date(),
+    dados.nome || "",
+    dados.turma || "",
+    dados.atividade || "",
+    dados.acertos || 0,
+    dados.total || 0,
+    dados.nota || 0
+  ]);
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: "ok" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Função só pra testar se o Web App está no ar (acesse a URL no navegador)
+function doGet(e) {
+  return ContentService
+    .createTextOutput("Backend do Caça ao Tesouro de Código está no ar ✅")
+    .setMimeType(ContentService.MimeType.TEXT);
+}
